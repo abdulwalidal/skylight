@@ -1,0 +1,65 @@
+:root {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: #272d41;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.widget {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 3fr 2fr;
+  overflow: hidden;
+  border: 1px solid #ffffff80;
+  border-radius: 18px;
+  background: #f9f6ef;
+}
+
+.sky {
+  padding: 18px;
+  cursor: grab;
+  user-select: none;
+  background: radial-gradient(ellipse at 79% 69%, #ffe5b7 0%, transparent 44%),
+    linear-gradient(170deg, #a6b6de, #dfc6dc 62%, #f6d6bb);
+}
+
+.sky:active {
+  cursor: grabbing;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.tasks {
+  padding: 18px;
+  border-top: 1px solid #e8e0d8;
+}
+
+h2 {
+  font-size: 14px;
+}
+
+p {
+  margin-top: 8px;
+  color: #615c64;
+  font-size: 13px;
+  line-height: 1.5;
+}
