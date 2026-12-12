@@ -30,17 +30,27 @@ pub fn with_db<T>(
 }
 
 pub fn initialize(db: &Connection) -> Result<(), String> {
-    db.execute_batch(
-        "CREATE TABLE IF NOT EXISTS tasks (
-            id INTEGER PRIMARY KEY,
-            title TEXT NOT NULL,
-            completed INTEGER NOT NULL DEFAULT 0,
-            due_at TEXT,
-            sort_order INTEGER NOT NULL
-        );",
-    )
-    .map_err(|e| e.to_string())?;
-    Ok(())
+    let version: i64 = db
+        .query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    if version > 1 {
+        return Err("This task database needs a newer version of Skylight.".into());
+    }
+    if version == 1 {
+        return Ok(());
+    }
+    // Preserve legacy IDs and prevent archived IDs being reassigned to new tasks.
+    db.execute_batch("CREATE TABLE IF NOT EXISTS tasks (
+        id INTEGER PRIMARY KEY, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0,
+        due_at TEXT, sort_order INTEGER NOT NULL);
+        CREATE TABLE tasks_v1 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0,
+        due_at TEXT, sort_order INTEGER NOT NULL);
+        INSERT INTO tasks_v1(id,title,completed,due_at,sort_order)
+          SELECT id,title,completed,due_at,sort_order FROM tasks;
+        DROP TABLE tasks;
+        ALTER TABLE tasks_v1 RENAME TO tasks;
+        PRAGMA user_version=1;").map_err(|e|e.to_string())
 }
 
 #[tauri::command]
@@ -78,7 +88,7 @@ fn insert_task(db: &Connection, title: &str, due_at: Option<&str>) -> Result<(),
         return Err("Enter a task of up to 200 characters.".into());
     }
     db.execute(
-        "INSERT INTO tasks (id, title, due_at, sort_order) VALUES ((random() & 4503599627370495), ?1, ?2, COALESCE((SELECT MAX(sort_order) + 1 FROM tasks), 0))",
+        "INSERT INTO tasks (title, due_at, sort_order) VALUES (?1, ?2, COALESCE((SELECT MAX(sort_order) + 1 FROM tasks), 0))",
         params![title, due_at],
     ).map_err(|e| e.to_string())?;
     Ok(())

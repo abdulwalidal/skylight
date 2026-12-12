@@ -56,3 +56,10 @@ test('time phases change at the specified boundaries', () => {
 test('rejects invalid day-start settings', () => {
   assert.throws(() => dayKeyAt(now, 24), RangeError);
 });
+
+test('the current-day projection classifies empty and completed legacy rows', async () => {
+  const { currentWeather } = await import('../src/sky-state');
+  assert.equal(currentWeather(0,0,0).emptyDay,true);
+  assert.equal(currentWeather(0,0,3).clear,true);
+  assert.equal(currentWeather(12,2,3).visibleClouds,8);
+});

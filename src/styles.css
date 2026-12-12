@@ -87,3 +87,18 @@ button.primary { color: white; border: 0; background: #526887; }
 .capture {height:100%;padding:16px;background:#faf8f2;}
 @media(prefers-reduced-motion:reduce){ .cloud-slot {transform:none;transition:opacity .18s ease;} .rain {animation:none;opacity:.5;} }
 [data-hidden] .cloud,[data-hidden] .rain {animation-play-state:paused;}
+.widget:has(.week), .widget:has(.preferences) { grid-template-rows:30% 70%; }
+.preferences label { min-height:30px; }
+.preferences input[type=checkbox] {width:16px;height:16px;accent-color:#3b7066;}
+.preferences label,.preferences input[type=checkbox] {cursor:pointer;}
+.tasks:has(.editor) {overflow-y:auto;}
+@media (max-height:290px) {
+  .widget:not(.compact) {grid-template-rows:24% 76%;}
+  .sky {padding:4px 8px;}
+  .sky-label {padding:3px 7px;}
+}
+.weather[data-resting] .cloud,.weather[data-resting] .rain {animation-play-state:paused;}
+@media(prefers-reduced-motion:reduce){
+  .rain {background:linear-gradient(transparent,#c5d7e251);mask-image:none;inset:0;animation:mist-in .2s ease-out;}
+  @keyframes mist-in {from {opacity:0;} to {opacity:.5;}}
+}
