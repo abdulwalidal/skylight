@@ -1,20 +1,22 @@
 # Skylight
 
-A small desktop to-do widget for Windows and Linux, designed to bring a little calm to your day.
+Skylight is a little desktop task list with a view. A lake and hills sit above your tasks. The light follows your local clock, from dawn through sunset to a starry night.
 
-![The Skylight widget with sample tasks](docs/widget.png)
+![Skylight running on Linux with a landscape above a sample task list](docs/widget.png)
 
-Skylight is in early development. You can add, edit, complete, reorder and delete tasks, set due times, and keep your list locally between launches. The sky and quick-add shortcut are planned features.
+**Try it.** Add a task and a cloud drifts into view. Check it off and the cloud fades away. Click Undo to bring the task back. Two overdue tasks bring light rain. Skylight shows up to eight clouds and respects your system’s reduced-motion preference.
 
-## Try it
+**Make it yours.** Click a task title to rename it, set a due time, change its order, or delete it. Your list stays on your computer between launches. Drag the sky to move the widget, or use the tray to hide and reopen it.
 
-Install Node.js 20.19+ or 22.12+ and stable Rust, then install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
+## Run the desktop app
+
+Skylight is in development for Windows and Linux. To run it from this checkout, install Node.js 22.12+ and stable Rust, then follow the [Tauri setup guide for your OS](https://v2.tauri.app/start/prerequisites/).
 
 ```sh
 npm ci
 npm run tauri dev
 ```
 
-Drag the sky to move the widget. Use the system tray to show, hide or quit it. On Linux, the tray needs AppIndicator support and Wayland may limit window positioning and always-on-top behavior.
+On Linux, the tray needs AppIndicator support. Wayland compositors may limit window placement and always-on-top behavior.
 
-Follow the [roadmap](https://github.com/abdulwalidal/skylight/issues) or try the [website preview](https://awstudios.dev/skylight).
+[Try the website preview](https://awstudios.dev/skylight) · [See what’s being built](https://github.com/abdulwalidal/skylight/issues)
