@@ -38,14 +38,28 @@ export function dayKeyAt(now: Date, dayStartHour: number): string {
   return `${year}-${month}-${date}`;
 }
 
+export const phases = [
+  { minute: 0, name: 'night' },
+  { minute: 300, name: 'dawn' },
+  { minute: 420, name: 'day' },
+  { minute: 990, name: 'golden-hour' },
+  { minute: 1080, name: 'sunset' },
+  { minute: 1200, name: 'night' },
+] as const;
+
+export function phaseAt(now: Date): SkyState['phase'] {
+  const minute = now.getHours() * 60 + now.getMinutes();
+  return [...phases].reverse().find((phase) => phase.minute <= minute)!.name;
+}
+
+export function skyWeather(openTasks: number, overdueTasks: number) {
+  return { visibleClouds: Math.min(openTasks, 8), rain: overdueTasks >= 2 };
+}
+
 /** Compute weather and time independently so a renderer can animate between states. */
 export function computeSkyState(tasks: readonly SkyTask[], now: Date, settings: SkySettings): SkyState {
   const dayKey = dayKeyAt(now, settings.dayStartHour);
-  const minutes = now.getHours() * 60 + now.getMinutes();
-  const phase = minutes < 300 || minutes >= 1200 ? 'night'
-    : minutes < 420 ? 'dawn'
-      : minutes < 990 ? 'day'
-        : minutes < 1080 ? 'golden-hour' : 'sunset';
+  const phase = phaseAt(now);
 
   const available = tasks.filter((task) => !task.deleted);
   const open = available.filter((task) => task.completedAt === null && (
@@ -62,9 +76,8 @@ export function computeSkyState(tasks: readonly SkyTask[], now: Date, settings: 
     dayKey,
     phase,
     openTasks: open.length,
-    visibleClouds: Math.min(open.length, 8),
+    ...skyWeather(open.length, overdueTasks),
     overdueTasks,
-    rain: overdueTasks >= 2,
     haze: completedToday === 0,
     clear: open.length === 0 && completedToday > 0,
     emptyDay,
