@@ -7,9 +7,22 @@ export function Forecast() {
   const [days, setDays] = useState<Day[]>([]);
   const [error, setError] = useState("");
   useEffect(() => {
-    void invoke<Day[]>("weekly_forecast")
-      .then(setDays)
-      .catch((e) => setError(String(e)));
+    const refresh = () => {
+      if (!document.hidden)
+        void invoke<Day[]>("weekly_forecast")
+          .then((next) => {
+            setDays(next);
+            setError("");
+          })
+          .catch((e) => setError(String(e)));
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   if (error) return <p role="alert">{error}</p>;
   if (!days.length) return <p>Loading week…</p>;

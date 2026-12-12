@@ -125,9 +125,7 @@ fn register(app: &AppHandle, shortcut: &str) -> Result<(), String> {
     app.global_shortcut()
         .on_shortcut(key, |app, _, event| {
             if event.state == ShortcutState::Pressed {
-                if let Err(e) = quick(app) {
-                    eprintln!("Quick add: {e}");
-                }
+                request_capture(app);
             }
         })
         .map_err(|e| {
@@ -135,11 +133,20 @@ fn register(app: &AppHandle, shortcut: &str) -> Result<(), String> {
         })
 }
 #[tauri::command]
-pub fn save_desktop(app: AppHandle, next: Prefs) -> Result<(), String> {
+pub fn save_desktop(
+    app: AppHandle,
+    next: Prefs,
+    retry_shortcut: Option<bool>,
+) -> Result<(), String> {
     let old = prefs(&app)?;
     let w = window(&app)?;
     let changed = next.shortcut != old.shortcut;
-    if changed {
+    let wants_registration = changed
+        || (retry_shortcut.unwrap_or(false)
+            && (!app
+                .try_state::<tauri_plugin_global_shortcut::GlobalShortcut<tauri::Wry>>()
+                .is_some_and(|manager| manager.is_registered(next.shortcut.as_str()))));
+    if wants_registration {
         register(&app, &next.shortcut)?;
     }
     let apply = || -> Result<(), String> {
@@ -157,7 +164,7 @@ pub fn save_desktop(app: AppHandle, next: Prefs) -> Result<(), String> {
         Ok(())
     };
     if let Err(e) = apply() {
-        if changed {
+        if wants_registration {
             let _ = app.global_shortcut().unregister(next.shortcut.as_str());
         }
         let _ = size(&w, old.large, false);
@@ -173,9 +180,21 @@ pub fn save_desktop(app: AppHandle, next: Prefs) -> Result<(), String> {
 pub fn toggle_top(app: &AppHandle) -> Result<(), String> {
     let mut p = prefs(app)?;
     p.top = !p.top;
-    save_desktop(app.clone(), p)
+    save_desktop(app.clone(), p, None)
 }
-pub fn quick(app: &AppHandle) -> Result<(), String> {
+pub fn request_capture(app: &AppHandle) {
+    let handle = app.clone();
+    // WebView2 window creation must run outside the synchronous menu/shortcut callback.
+    std::thread::spawn(move || {
+        static OPENING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        if let Ok(_guard) = OPENING.lock() {
+            if let Err(e) = quick(&handle) {
+                eprintln!("Quick add: {e}");
+            }
+        }
+    });
+}
+fn quick(app: &AppHandle) -> Result<(), String> {
     let win = match app.get_webview_window("capture") {
         Some(w) => w,
         None => {

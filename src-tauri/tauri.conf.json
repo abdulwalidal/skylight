@@ -17,6 +17,7 @@
         "width": 300,
         "height": 360,
         "decorations": false,
+        "dragDropEnabled": false,
         "transparent": true,
         "alwaysOnTop": true,
         "resizable": false,

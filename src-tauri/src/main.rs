@@ -40,10 +40,16 @@ use tauri::{
     Emitter, Manager,
 };
 
+#[tauri::command]
+fn quit_widget(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
+            quit_widget,
             desktop::finish_capture,
             desktop::save_desktop,
             desktop::startup,
@@ -95,9 +101,7 @@ fn main() {
                             .and_then(|_| window.set_focus())
                             .and_then(|_| window.emit("open-settings", ())),
                         "capture" => {
-                            if let Err(e) = desktop::quick(app) {
-                                eprintln!("{e}");
-                            }
+                            desktop::request_capture(app);
                             return;
                         }
                         "top" => {

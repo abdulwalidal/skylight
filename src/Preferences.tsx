@@ -45,7 +45,10 @@ export function Preferences() {
     return <p role="status">{error || "Loading settings…"}</p>;
   const [prefs, startup, registered, wayland] = desktop;
   const save = (update: Partial<Desktop>) =>
-    change("save_desktop", { next: { ...prefs, ...update } });
+    change("save_desktop", {
+      next: { ...prefs, ...update },
+      retryShortcut: update.shortcut !== undefined,
+    });
   return (
     <fieldset className="preferences" disabled={busy}>
       <legend className="sr-only">Widget preferences</legend>
@@ -136,6 +139,14 @@ export function Preferences() {
           Your compositor controls window placement and stacking on Wayland.
         </p>
       )}
+      <button
+        type="button"
+        onClick={() =>
+          void invoke("quit_widget").catch((e) => setError(String(e)))
+        }
+      >
+        Quit Skylight
+      </button>
     </fieldset>
   );
 }

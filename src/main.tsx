@@ -146,7 +146,9 @@ function App() {
       <li
         key={task.id}
         draggable={!busy}
-        onDragStart={() => {
+        onDragStart={(event) => {
+          event.dataTransfer.setData("text/plain", String(task.id));
+          event.dataTransfer.effectAllowed = "move";
           dragged.current = task.id;
         }}
         onDragEnd={() => {

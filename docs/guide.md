@@ -17,7 +17,7 @@ In **Settings**, choose the hour your day begins and whether unfinished tasks ca
 
 ## Desktop controls
 
-Settings also offers a larger widget, always-on-top, launch at sign-in and a configurable quick-add shortcut. The tray has Show, Hide, Settings and Quit. If a shortcut is unavailable, try a different modifier combination or use Quick add from the tray. System reduced motion keeps the scene still and fades clouds.
+Settings also offers a larger widget, always-on-top, launch at sign-in and a configurable quick-add shortcut. The tray has Show, Hide, Settings and Quit. You can also quit directly from Settings. If a shortcut is unavailable, try a different modifier combination or use Quick add from the tray. System reduced motion keeps the scene still and fades clouds.
 
 On Linux, enable an AppIndicator tray host if the icon is missing. Wayland delegates stacking and placement to the compositor. Use its window rules if needed. Native global shortcuts can be unavailable there. The task list and in-widget controls still work.
 
