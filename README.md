@@ -1,16 +1,20 @@
 # Skylight
 
-Skylight is a planned desktop to-do widget for Windows and Linux. It pairs a small task list with an animated sky that follows your local time. Open tasks bring clouds, completing tasks clears them, and two or more overdue tasks bring a light drizzle.
+A small desktop to-do widget for Windows and Linux, designed to bring a little calm to your day.
 
-The first release is designed to work offline, with tasks stored locally and a global shortcut for adding them.
+![The Skylight widget with sample tasks](docs/widget.png)
 
-## Run the desktop shell
+Skylight is in early development. You can add, edit, complete, reorder and delete tasks, set due times, and keep your list locally between launches. The sky and quick-add shortcut are planned features.
 
-Install Node.js 20.19+ (or 22.12+) and stable Rust. On Windows, install the MSVC C++ Build Tools and WebView2. On Linux, install WebKitGTK 4.1, the AppIndicator development library, and the other packages for your distribution. [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/)
+## Try it
+
+Install Node.js 20.19+ or 22.12+ and stable Rust, then install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```sh
 npm ci
 npm run tauri dev
 ```
 
-Drag the sky header to move the widget. Use the tray icon to show, hide, or quit Skylight. Your Linux desktop needs AppIndicator support to show the tray icon. On Wayland, the compositor controls whether the widget can stay above other windows.
+Drag the sky to move the widget. Use the system tray to show, hide or quit it. On Linux, the tray needs AppIndicator support and Wayland may limit window positioning and always-on-top behavior.
+
+Follow the [roadmap](https://github.com/abdulwalidal/skylight/issues) or try the [website preview](https://awstudios.dev/skylight).
