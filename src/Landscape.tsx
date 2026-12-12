@@ -9,7 +9,7 @@ const palettes = {
   sunset: ['#81799e', '#ffbc91', '#bd8b94', '#8e7488', '#ba969c', '#535e72'],
 };
 
-function draw(canvas: HTMLCanvasElement, now: Date) {
+function draw(canvas: HTMLCanvasElement, now: Date, completed: number) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -37,7 +37,7 @@ function draw(canvas: HTMLCanvasElement, now: Date) {
   const night = (previous.name === 'night' ? 1 - mix : 0) + (phase.name === 'night' ? mix : 0);
   ctx.globalAlpha = night;
   ctx.fillStyle = '#fff5da';
-  for (let i = 0; i < 27; i++) ctx.fillRect((i * 79 + 13) % 297, (i * 37 + 6) % 76, 1, 1);
+  for (let i = 0; i < (completed || 8); i++) ctx.fillRect((i * 79.37 + 13) % 297, (i * 37 + 6) % 76, 1, 1);
   ctx.globalAlpha = 1;
   const height = 48 + 18 * Math.cos((minute - 360) * Math.PI / 720);
   ctx.beginPath();
@@ -67,7 +67,7 @@ function draw(canvas: HTMLCanvasElement, now: Date) {
   }
 }
 
-export function Landscape({ openTasks }: { openTasks: { due_at: string | null }[] }) {
+export function Landscape({ openTasks, completed }: { completed: number; openTasks: { due_at: string | null }[] }) {
   const [now, setNow] = useState(() => new Date());
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -78,21 +78,21 @@ export function Landscape({ openTasks }: { openTasks: { due_at: string | null }[
   }, []);
   useEffect(() => {
     const element = canvas.current!;
-    const paint = () => draw(element, now);
+    const paint = () => draw(element, now, completed);
     paint();
     const observer = new ResizeObserver(paint);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [now]);
+  }, [now, completed]);
   const phase = phaseAt(now);
   const overdue = openTasks.filter(t => t.due_at && Date.parse(t.due_at) < now.getTime()).length;
   const { rain: raining, visibleClouds } = skyWeather(openTasks.length, overdue);
-  const weather = raining ? 'Light rain' : openTasks.length ? 'Cloudy' : 'Clear';
+  const weather = raining ? 'Light rain' : openTasks.length ? 'Cloudy' : completed ? 'Clear' : 'Light clouds';
   return <>
     <canvas className="landscape" ref={canvas} aria-hidden="true" />
     <div className="weather" aria-hidden="true">
       {Array.from({ length: 8 }, (_, i) =>
-        <i key={i} className={'cloud-slot' + (i < visibleClouds ? ' visible' : '')}
+        <i key={i} className={'cloud-slot' + (i < (visibleClouds || (completed ? 0 : 1)) ? ' visible' : '')}
           style={{ left: (9 + (i * 31) % 84) + '%', top: (14 + (i * 17) % 40) + '%' }}>
           <i className={'cloud' + (i < overdue ? ' overdue' : '')} style={{ animationDelay: (-i * 3) + 's' }} />
         </i>)}

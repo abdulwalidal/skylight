@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { invoke } from '@tauri-apps/api/core';
 import { Landscape } from './Landscape';
+import { Forecast } from './Forecast';
+import { QuickAdd } from './QuickAdd';
+import { Preferences } from './Preferences';
+import { parseCapture } from './capture';
+import { listen } from '@tauri-apps/api/event';
 import './styles.css';
 
 type Task = { id: number; title: string; completed: boolean; due_at: string | null };
@@ -16,6 +21,9 @@ function App() {
   const [due, setDue] = useState('');
   const [lastCompleted, setLastCompleted] = useState<number | null>(null);
   const [checking, setChecking] = useState<number | null>(null);
+  const [panel, setPanel] = useState<'tasks'|'week'|'settings'>('tasks');
+  const [compact,setCompact] = useState(false);
+  const dragged = useRef<number | null>(null);
   const operation = useRef(false);
 
   async function refresh() {
@@ -23,7 +31,15 @@ function App() {
   }
 
   useEffect(() => {
-    void refresh().catch((reason) => setError(String(reason)));
+    const update = () => { document.documentElement.toggleAttribute("data-hidden",document.hidden); if (!document.hidden && !operation.current) void refresh().catch(reason=>setError(String(reason))); };
+    update();
+    const interval = window.setInterval(update,30000);
+    document.addEventListener('visibilitychange',update);
+    const listeners = [
+      listen('open-settings',()=>{setPanel('settings');setCompact(false);void invoke('widget_mode',{compact:false}).catch(e=>setError(String(e)));}),
+      listen('tasks-changed',update),
+    ];
+    return () => { clearInterval(interval);document.removeEventListener('visibilitychange',update);listeners.forEach(p=>void p.then(stop=>stop()).catch(()=>{})); };
   }, []);
 
   async function run(command: string, args: Record<string, unknown>, feedbackMs = 0) {
@@ -78,15 +94,28 @@ function App() {
   function move(task: Task, direction: number) {
     const ids = tasks.map((item) => item.id);
     const index = ids.indexOf(task.id);
-    const other = index + direction;
-    if (other < 0 || other >= ids.length) return;
+    const group = task.completed ? completed : open;
+    const adjacent = group[group.indexOf(task)+direction];
+    if (!adjacent) return;
+    const other = ids.indexOf(adjacent.id);
     [ids[index], ids[other]] = [ids[other], ids[index]];
     void run('reorder_tasks', { ids });
   }
 
   function row(task: Task) {
     return (
-      <li key={task.id} className={'task-row' + (checking === task.id ? ' checking' : '')}>
+      <li key={task.id} draggable={!busy} onDragStart={()=>{dragged.current=task.id;}} onDragEnd={()=>{dragged.current=null;}}
+        onDragOver={event=>{if(dragged.current!==null)event.preventDefault();}}
+        onDrop={event=>{
+          event.preventDefault();
+          const source=tasks.find(item=>item.id===dragged.current);
+          if (!source || source===task || source.completed!==task.completed) return;
+          const ids=tasks.map(t=>t.id);
+          const target=ids.indexOf(task.id);
+          ids.splice(ids.indexOf(source.id),1);
+          ids.splice(target,0,source.id);
+          void run('reorder_tasks',{ids});
+        }} className={'task-row' + (checking === task.id ? ' checking' : '')}>
         <label className="tick">
           <input type="checkbox" aria-label={`${task.completed ? 'Reopen' : 'Complete'} ${task.title}`}
             checked={task.completed || checking === task.id} disabled={busy}
@@ -103,15 +132,21 @@ function App() {
     );
   }
 
+  async function resizeCompact(next: boolean) {
+    try { await invoke('widget_mode',{compact:next});setCompact(next); }
+    catch(reason){setError(String(reason));}
+  }
   return (
-    <main className="widget">
+    <main className={'widget'+(compact?' compact':'')}>
       <header className="sky" data-tauri-drag-region>
-        <Landscape openTasks={open} />
+        <Landscape openTasks={open} completed={completed.length} />
+        <button className="mode" onClick={()=>void resizeCompact(!compact)}>{compact ? open.length+' open · Expand' : 'Compact'}</button>
       </header>
-      <section className="tasks" aria-labelledby="tasks-heading">
-        <div className="section-heading"><h2 id="tasks-heading">Your tasks</h2><span>{open.length} open</span></div>
+      {!compact && <section className="tasks" aria-labelledby="tasks-heading">
+        <div className="section-heading"><h2 id="tasks-heading">{panel==='week'?'Your week':panel==='settings'?'Settings':'Your tasks'}</h2><nav>
+          {panel==='tasks' ? <><button onClick={()=>setPanel('week')}>Week</button><button onClick={()=>setPanel('settings')}>Settings</button></> : <button onClick={()=>setPanel('tasks')}>Back</button>}</nav></div>
         {error && <p role="alert" className="error">{error}</p>}
-        {current ? (
+        {panel==='week' ? <Forecast/> : panel==='settings' ? <Preferences/> : current ? (
           <form className="editor" onSubmit={async (event) => {
             event.preventDefault();
             if (await save(current, { title: draft, due_at: due || null })) setSelected(null);
@@ -119,8 +154,8 @@ function App() {
             <label>Task<input value={draft} maxLength={200} onChange={(event) => setDraft(event.target.value)} autoFocus /></label>
             <label>Due date and time<input type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} /></label>
             <div className="editor-actions">
-              <button type="button" disabled={busy || tasks[0]?.id === current.id} onClick={() => move(current, -1)}>Move up</button>
-              <button type="button" disabled={busy || tasks[tasks.length - 1]?.id === current.id} onClick={() => move(current, 1)}>Move down</button>
+              <button type="button" disabled={busy || (current.completed ? completed : open)[0]?.id === current.id} onClick={() => move(current, -1)}>Move up</button>
+              <button type="button" disabled={busy || (current.completed ? completed : open).slice(-1)[0]?.id === current.id} onClick={() => move(current, 1)}>Move down</button>
               <button type="button" disabled={busy} onClick={async () => { if (await run('delete_task', { id: current.id })) setSelected(null); }}>Delete</button>
               <button type="button" onClick={() => setSelected(null)}>Cancel</button>
               <button className="primary" disabled={busy || !draft.trim()}>Save</button>
@@ -139,16 +174,16 @@ function App() {
             </div>}
             <form className="add-form" onSubmit={async (event) => {
               event.preventDefault();
-              if (await run('add_task', { title })) setTitle('');
+              if (await run('add_task', parseCapture(title))) {setTitle('');}
             }}>
               <input aria-label="New task" maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Add a task…" />
               <button type="submit" className="primary" disabled={busy || !title.trim()} aria-label="Add task">+</button>
             </form>
           </>
         )}
-      </section>
+      </section>}
     </main>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('capture') ? <QuickAdd/> : <App />);

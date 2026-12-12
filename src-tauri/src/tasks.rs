@@ -10,15 +10,26 @@ pub struct Task {
     due_at: Option<String>,
 }
 
-fn database(app: &AppHandle) -> Result<Connection, String> {
+pub fn with_db<T>(
+    app: &AppHandle,
+    action: impl FnOnce(&Connection) -> Result<T, String>,
+) -> Result<T, String> {
     let directory = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
-    let db = Connection::open(directory.join("skylight.sqlite")).map_err(|e| e.to_string())?;
-    initialize(&db)?;
-    Ok(db)
+    let mut db = Connection::open(directory.join("skylight.sqlite")).map_err(|e| e.to_string())?;
+    let tx = db
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|e| e.to_string())?;
+    initialize(&tx)?;
+    super::days::migrate(&tx).map_err(|e| e.to_string())?;
+    let today = super::days::today(&tx).map_err(|e| e.to_string())?;
+    super::days::advance(&tx, &today).map_err(|e| e.to_string())?;
+    let value = action(&tx)?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(value)
 }
 
-fn initialize(db: &Connection) -> Result<(), String> {
+pub fn initialize(db: &Connection) -> Result<(), String> {
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS tasks (
             id INTEGER PRIMARY KEY,
@@ -34,8 +45,7 @@ fn initialize(db: &Connection) -> Result<(), String> {
 
 #[tauri::command]
 pub fn list_tasks(app: AppHandle) -> Result<Vec<Task>, String> {
-    let db = database(&app)?;
-    read_tasks(&db)
+    with_db(&app, read_tasks)
 }
 
 fn read_tasks(db: &Connection) -> Result<Vec<Task>, String> {
@@ -58,18 +68,18 @@ fn read_tasks(db: &Connection) -> Result<Vec<Task>, String> {
 }
 
 #[tauri::command]
-pub fn add_task(app: AppHandle, title: String) -> Result<(), String> {
-    insert_task(&database(&app)?, &title)
+pub fn add_task(app: AppHandle, title: String, due_at: Option<String>) -> Result<(), String> {
+    with_db(&app, |db| insert_task(db, &title, due_at.as_deref()))
 }
 
-fn insert_task(db: &Connection, title: &str) -> Result<(), String> {
+fn insert_task(db: &Connection, title: &str, due_at: Option<&str>) -> Result<(), String> {
     let title = title.trim();
     if title.is_empty() || title.chars().count() > 200 {
         return Err("Enter a task of up to 200 characters.".into());
     }
     db.execute(
-        "INSERT INTO tasks (title, sort_order) VALUES (?1, COALESCE((SELECT MAX(sort_order) + 1 FROM tasks), 0))",
-        [title],
+        "INSERT INTO tasks (id, title, due_at, sort_order) VALUES ((random() & 4503599627370495), ?1, ?2, COALESCE((SELECT MAX(sort_order) + 1 FROM tasks), 0))",
+        params![title, due_at],
     ).map_err(|e| e.to_string())?;
     Ok(())
 }
@@ -86,7 +96,9 @@ pub fn update_task(
     if title.is_empty() || title.chars().count() > 200 {
         return Err("Enter a task of up to 200 characters.".into());
     }
-    update_row(&database(&app)?, id, title, completed, due_at.as_deref())
+    with_db(&app, |db| {
+        update_row(db, id, title, completed, due_at.as_deref())
+    })
 }
 
 fn update_row(
@@ -110,29 +122,35 @@ fn update_row(
 
 #[tauri::command]
 pub fn delete_task(app: AppHandle, id: i64) -> Result<(), String> {
-    database(&app)?
-        .execute("DELETE FROM tasks WHERE id = ?1", [id])
-        .map_err(|e| e.to_string())?;
-    Ok(())
+    with_db(&app, |db| {
+        db.execute("DELETE FROM tasks WHERE id = ?1", [id])
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    })
 }
 
 #[tauri::command]
 pub fn reorder_tasks(app: AppHandle, ids: Vec<i64>) -> Result<(), String> {
-    let mut db = database(&app)?;
-    reorder_rows(&mut db, &ids)
+    with_db(&app, |db| reorder_rows(db, &ids))
 }
 
-fn reorder_rows(db: &mut Connection, ids: &[i64]) -> Result<(), String> {
-    let transaction = db.transaction().map_err(|e| e.to_string())?;
-    for (position, id) in ids.iter().enumerate() {
-        transaction
-            .execute(
-                "UPDATE tasks SET sort_order = ?1 WHERE id = ?2",
-                params![position as i64, id],
-            )
-            .map_err(|e| e.to_string())?;
+fn reorder_rows(db: &Connection, ids: &[i64]) -> Result<(), String> {
+    let current = read_tasks(db)?;
+    let unique: std::collections::HashSet<_> = ids.iter().copied().collect();
+    if ids.len() != current.len()
+        || unique.len() != ids.len()
+        || current.iter().any(|t| !unique.contains(&t.id))
+    {
+        return Err("The list changed. Reopen the task to reorder it.".into());
     }
-    transaction.commit().map_err(|e| e.to_string())
+    for (position, id) in ids.iter().enumerate() {
+        db.execute(
+            "UPDATE tasks SET sort_order = ?1 WHERE id = ?2",
+            params![position as i64, id],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -153,9 +171,9 @@ mod tests {
             let db = Connection::open(&path).unwrap();
             db.execute_batch("CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, due_at TEXT, sort_order INTEGER NOT NULL); INSERT INTO tasks VALUES (1, 'Existing task', 0, NULL, 0);").unwrap();
             initialize(&db).unwrap();
-            insert_task(&db, "  Another task  ").unwrap();
-            assert!(insert_task(&db, "   ").is_err());
-            assert!(insert_task(&db, &"x".repeat(201)).is_err());
+            insert_task(&db, "  Another task  ", None).unwrap();
+            assert!(insert_task(&db, "   ", None).is_err());
+            assert!(insert_task(&db, &"x".repeat(201), None).is_err());
             update_row(&db, 1, "Existing task", true, Some("2026-12-13T17:00")).unwrap();
         }
         {
