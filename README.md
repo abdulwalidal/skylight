@@ -6,7 +6,11 @@ Skylight is a little desktop task list with a view. A lake and hills sit above y
 
 **Try it.** Add a task and a cloud drifts into view. Check it off and the cloud fades away. Click Undo to bring the task back. Two overdue tasks bring light rain. Skylight shows up to eight clouds and respects your system’s reduced-motion preference.
 
+**Capture a task from anywhere.** Press **Ctrl+Shift+Space** and type something like `Stretch @2h`. Use **Week** to look back over the last seven days, or **Compact** to keep just the sky and open count on screen.
+
 **Make it yours.** Click a task title to rename it, set a due time, change its order, or delete it. Your list stays on your computer between launches. Drag the sky to move the widget, or use the tray to hide and reopen it.
+
+[Watch the short desktop demo](docs/demo.gif)
 
 ## Run the desktop app
 
@@ -19,4 +23,4 @@ npm run tauri dev
 
 On Linux, the tray needs AppIndicator support. Wayland compositors may limit window placement and always-on-top behavior.
 
-[Try the website preview](https://awstudios.dev/skylight) · [See what’s being built](https://github.com/abdulwalidal/skylight/issues)
+[Read the short guide](docs/guide.md) · [Try the website preview](https://awstudios.dev/skylight) · [See what’s being built](https://github.com/abdulwalidal/skylight/issues)

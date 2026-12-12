@@ -1,5 +1,9 @@
 name: Desktop checks
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -27,6 +31,13 @@ jobs:
         run: npm run tauri -- build --bundles deb,appimage
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
+      - if: runner.os == 'Linux'
+        name: Install and launch the Debian and AppImage packages
+        run: |
+          sudo apt-get install -y xvfb x11-utils ./src-tauri/target/release/bundle/deb/*.deb
+          xvfb-run -a dbus-run-session -- bash scripts/linux-launch.sh skylight
+          chmod +x src-tauri/target/release/bundle/appimage/*.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a dbus-run-session -- bash scripts/linux-launch.sh src-tauri/target/release/bundle/appimage/*.AppImage
       - uses: actions/upload-artifact@v4
         with:
           name: skylight-${{ runner.os }}
@@ -35,3 +46,29 @@ jobs:
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
+  verify-windows:
+    needs: desktop
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: skylight-Windows
+          path: installers
+      - name: Install and launch the x64 package on Windows 11
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem installers -Recurse -Filter '*.exe' | Select-Object -First 1).FullName
+          $folder = Join-Path $env:RUNNER_TEMP SkylightInstall
+          $setup = Start-Process -Wait -PassThru -FilePath $installer -ArgumentList "/S", "/D=$folder"
+          if ($setup.ExitCode -ne 0) { throw "Installer failed with exit code $($setup.ExitCode)" }
+          $exe = (Get-ChildItem $folder -Recurse -Filter 'skylight.exe' | Select-Object -First 1).FullName
+          $process = Start-Process -PassThru $exe
+          try {
+            foreach ($i in 1..60) {
+              Start-Sleep 1
+              $process.Refresh()
+              if ($process.HasExited) { throw "Skylight exited during startup" }
+              if ($process.MainWindowHandle -ne 0 -and $process.Responding) { return }
+            }
+            throw "Skylight did not show a responsive window"
+          } finally { if (!$process.HasExited) { $process.Kill() } }
