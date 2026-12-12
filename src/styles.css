@@ -63,3 +63,14 @@ p {
   font-size: 13px;
   line-height: 1.5;
 }
+
+.tasks { overflow-y: auto; }
+.tasks form { display: flex; gap: 4px; margin: 8px 0; }
+.tasks input:not([type="checkbox"]) { min-width: 0; max-width: 100%; }
+.tasks ul { list-style: none; padding: 0; margin: 0; }
+.tasks li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid #e8e0d8; font-size: 13px; }
+.tasks li > span { flex: 1; overflow-wrap: anywhere; }
+.task-actions { display: flex; width: 100%; flex-wrap: wrap; gap: 4px; }
+.task-actions input { width: 145px; }
+.tasks button, .tasks input { font: inherit; }
+.done { text-decoration: line-through; color: #777; }

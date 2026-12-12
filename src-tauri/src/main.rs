@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod tasks;
+
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
@@ -8,6 +10,13 @@ use tauri::{
 
 fn main() {
     tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            tasks::list_tasks,
+            tasks::add_task,
+            tasks::update_task,
+            tasks::delete_task,
+            tasks::reorder_tasks
+        ])
         .setup(|app| {
             let show = MenuItem::with_id(app, "show", "Show Skylight", true, None::<&str>)?;
             let hide = MenuItem::with_id(app, "hide", "Hide Skylight", true, None::<&str>)?;
