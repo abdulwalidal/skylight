@@ -1,76 +1,36 @@
-:root {
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #272d41;
-  font-synthesis: none;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  height: 100%;
-  margin: 0;
-}
-
-.widget {
-  height: 100%;
-  display: grid;
-  grid-template-rows: 3fr 2fr;
-  overflow: hidden;
-  border: 1px solid #ffffff80;
-  border-radius: 18px;
-  background: #f9f6ef;
-}
-
-.sky {
-  padding: 18px;
-  cursor: grab;
-  user-select: none;
-  background: radial-gradient(ellipse at 79% 69%, #ffe5b7 0%, transparent 44%),
-    linear-gradient(170deg, #a6b6de, #dfc6dc 62%, #f6d6bb);
-}
-
-.sky:active {
-  cursor: grabbing;
-}
-
-h1,
-h2,
-p {
-  margin: 0;
-}
-
-h1 {
-  font-size: 15px;
-  font-weight: 650;
-}
-
-.tasks {
-  padding: 18px;
-  border-top: 1px solid #e8e0d8;
-}
-
-h2 {
-  font-size: 14px;
-}
-
-p {
-  margin-top: 8px;
-  color: #615c64;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.tasks { overflow-y: auto; }
-.tasks form { display: flex; gap: 4px; margin: 8px 0; }
-.tasks input:not([type="checkbox"]) { min-width: 0; max-width: 100%; }
-.tasks ul { list-style: none; padding: 0; margin: 0; }
-.tasks li { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid #e8e0d8; font-size: 13px; }
-.tasks li > span { flex: 1; overflow-wrap: anywhere; }
-.task-actions { display: flex; width: 100%; flex-wrap: wrap; gap: 4px; }
-.task-actions input { width: 145px; }
-.tasks button, .tasks input { font: inherit; }
-.done { text-decoration: line-through; color: #777; }
+:root { font-family: 'Segoe UI', system-ui, sans-serif; color: #29394a; font-synthesis: none; }
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+:focus-visible { outline: 2px solid #566f9c; outline-offset: 2px; }
+.widget { height: 100%; display: grid; grid-template-rows: 42% 58%; overflow: hidden; border: 1px solid #ffffff99; border-radius: 18px; background: #faf8f2; }
+.sky { padding: 17px 18px; cursor: grab; user-select: none; background: radial-gradient(ellipse at 78% 85%, #ffe3bc 0%, transparent 49%), linear-gradient(166deg, #a7b9db, #d6c8de 58%, #f3d5be); }
+.sky:active { cursor: grabbing; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 15px; font-weight: 650; }
+.sky-caption { display: block; margin-top: 4px; font-size: 11px; color: #4f596c; }
+.tasks { padding: 13px 16px; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #e6e1da; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 7px; }
+h2 { font-size: 14px; }
+.section-heading span, summary { font-size: 11px; color: #687176; }
+.task-list { overflow-y: auto; flex: 1; min-height: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+.task-row { display: flex; align-items: flex-start; gap: 7px; border-bottom: 1px solid #ebe9e0; padding: 6px 0; }
+.task-row input { margin: 3px 0 0; accent-color: #6a7d9c; }
+.task-title { text-align: left; display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; padding: 0; color: inherit; border: 0; background: none; font-size: 12px; overflow-wrap: anywhere; }
+.task-title small { color: #77716a; font-size: 10px; }
+.task-title:hover span { text-decoration: underline; }
+.done span { text-decoration: line-through; color: #7c8284; }
+summary { cursor: pointer; padding-top: 7px; }
+.empty { padding: 12px 0; color: #737c7d; font-size: 12px; }
+.add-form { display: flex; gap: 7px; padding-top: 8px; }
+.add-form input, .editor input { min-width: 0; width: 100%; padding: 6px 8px; color: inherit; border: 1px solid #d9dcd6; border-radius: 7px; background: #fffefa; font-size: 12px; }
+button.primary { color: white; border: 0; background: #526887; }
+.add-form button { width: 32px; border-radius: 7px; font-size: 19px; line-height: 1; }
+.editor { overflow-y: auto; display: grid; gap: 8px; font-size: 11px; color: #596366; }
+.editor label { display: grid; gap: 4px; }
+.editor-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.editor-actions button { padding: 5px 7px; border: 1px solid #d6dcd5; border-radius: 6px; background: #fffefa; color: #34444b; font-size: 11px; }
+.error { color: #9c3737; font-size: 11px; margin-bottom: 5px; }
